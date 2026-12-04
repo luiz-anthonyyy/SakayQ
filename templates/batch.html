@@ -1,0 +1,110 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<section class="page-space admin-subpage">
+
+    <a class="admin-back-link"
+       href="{{ url_for('staff', task='board-passengers', route=batch.route) }}">
+        ← Back to Board Passengers
+    </a>
+
+    <span class="eyebrow">BOARDING STATUS</span>
+
+    <h1>{{ batch.code }} · Batch {{ batch.id }}</h1>
+
+    <p>
+        Called: {{ batch.expected }} ·
+        Boarded: <span id="boarded-count">{{ boarded }}</span> ·
+        Not yet boarded: <span id="waiting-count">{{ waiting }}</span> ·
+        Status: {{ batch.status|title }}
+        {% if batch.last_call_at %}· Last call sent {{ batch.last_call_at[11:16] }}{% endif %}
+    </p>
+
+    {% if batch.status != 'verified' %}
+    <article class="card roomy">
+        <h2>Passengers confirm boarding themselves</h2>
+        <p>Each passenger taps "I have boarded" on their phone and is recorded as boarded right away. You do not call
+           or verify anyone. Send a last call, then cancel whoever is still not on the bus.</p>
+        <div class="flex actions">
+            <form method="post" action="{{ url_for('last_call', batch_id=batch.id) }}">
+                <button class="btn" type="submit">{{ icon('megaphone') }} Announce last call</button>
+            </form>
+            <form method="post" action="{{ url_for('finalize_batch', batch_id=batch.id) }}"
+                  onsubmit="return confirm('Cancel every passenger who has not boarded and close this batch?');">
+                <button class="btn pale" type="submit">Cancel unboarded &amp; close batch</button>
+            </form>
+        </div>
+    </article>
+    {% endif %}
+
+    <article class="card roomy">
+        <h2>Who boarded</h2>
+        <div class="table-scroll">
+            <table>
+                <thead>
+                    <tr><th>Queue number</th><th>Status</th><th>Action</th></tr>
+                </thead>
+                <tbody>
+                    {% for p in members %}
+                    <tr>
+                        <td><b>BN-{{ '%03d'|format(p.id) }}</b></td>
+                        <td>
+                            {% if p.outcome == 'boarded' %}{{ icon('check') }} Boarded{% if p.confirmed_at %} · {{ p.confirmed_at[11:16] }}{% endif %}
+                            {% elif p.outcome == 'missed' %}{{ icon('x') }} Cancelled (did not board)
+                            {% elif p.outcome == 'left_behind' %}{{ icon('undo') }} Left behind · kept in line
+                            {% else %}{{ icon('clock') }} Not yet boarded{% endif %}
+                        </td>
+                        <td>
+                            {% if p.outcome == 'called' and batch.status != 'verified' %}
+                            <div class="flex">
+                                <form method="post" action="{{ url_for('batch_member_action', batch_id=batch.id, pid=p.id, outcome='missed') }}">
+                                    <button class="small-btn" type="submit">Cancel</button>
+                                </form>
+                                <details>
+                                    <summary class="small-btn">More</summary>
+                                    <form method="post" action="{{ url_for('batch_member_action', batch_id=batch.id, pid=p.id, outcome='boarded') }}">
+                                        <button class="small-btn" type="submit">Mark boarded (no phone)</button>
+                                    </form>
+                                    <form method="post" action="{{ url_for('batch_member_action', batch_id=batch.id, pid=p.id, outcome='left_behind') }}">
+                                        <button class="small-btn" type="submit">Left behind (bus full)</button>
+                                    </form>
+                                </details>
+                            </div>
+                            {% else %}—{% endif %}
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr><td colspan="3">No passengers remain in this batch.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% if cancelled %}
+        <p class="small muted">Cancelled by passenger: {% for c in cancelled %}BN-{{ '%03d'|format(c.passenger_id) }}{{ ', ' if not loop.last }}{% endfor %}</p>
+        {% endif %}
+        <p class="small muted">"Mark boarded" is only for passengers without a phone, such as assisted queue numbers.</p>
+    </article>
+
+</section>
+
+{% if batch.status != 'verified' %}
+<script>
+// Reload when a passenger confirms boarding or the batch state changes.
+(function () {
+  var sig = null;
+  function tick() {
+    fetch('{{ url_for("batch_status", batch_id=batch.id) }}', { credentials: 'same-origin' })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (d) {
+        if (!d) return;
+        var now = d.status + '|' + d.members.map(function (m) { return m.id + m.outcome; }).join(',');
+        if (sig !== null && now !== sig) location.reload();
+        sig = now;
+      }).catch(function () {});
+  }
+  tick();
+  setInterval(tick, 5000);
+})();
+</script>
+{% endif %}
+{% endblock %}

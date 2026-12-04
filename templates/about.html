@@ -1,0 +1,60 @@
+{% extends 'base.html' %}
+{% block title %}About SakayQ | Your ride, your queue.{% endblock %}
+{% block content %}
+<!-- ABOUT PAGE: Project overview, algorithms, and team. -->
+<div class="about-page">
+  <section class="about-hero" aria-labelledby="about-title">
+    <div>
+      <span class="eyebrow">ABOUT THE PROJECT</span>
+      <h1 id="about-title">About SakayQ</h1>
+      <p>Making every queue easier to understand.</p>
+    </div>
+    <div class="about-route" aria-label="Supported route">
+      <span class="about-route-label">ROUTE COVERED</span>
+      <div class="about-route-stops"><span>Batangas City</span><span class="about-route-line" aria-hidden="true"></span><span>Nasugbu</span></div>
+      <small>Both directions</small>
+    </div>
+  </section>
+
+  <section class="about-panel about-overview" aria-labelledby="about-overview-title">
+    <span class="eyebrow">THE SYSTEM</span>
+    <h2 id="about-overview-title">What is SakayQ?</h2>
+    <div class="about-copy">
+      <p>SakayQ is a web-based bus queue management system for the Batangas City and Nasugbu routes. It helps commuters check their place in line and see an estimated bus for boarding.</p>
+      <p>For terminal staff, SakayQ provides tools to manage passenger queues, track scheduled trips, and confirm boarding records. The goal is a more organized and understandable boarding process.</p>
+    </div>
+  </section>
+
+  <section class="about-panel about-algorithms" aria-labelledby="about-dsa-title">
+    <span class="eyebrow">HOW IT WORKS</span>
+    <h2 id="about-dsa-title">Data Structures and Algorithms</h2>
+    <p class="about-section-intro">Three concepts help SakayQ manage queues, schedules, and boarding estimates.</p>
+    <div class="about-dsa-grid">
+      <div class="about-dsa-item"><span class="about-index">01</span><h3>Queue (FIFO)</h3><p>Keeps confirmed passengers in first-come, first-served order for each route.</p></div>
+      <div class="about-dsa-item"><span class="about-index">02</span><h3>Min Heap</h3><p>Organizes upcoming bus trips by departure time for efficient scheduling.</p></div>
+      <div class="about-dsa-item"><span class="about-index">03</span><h3>Greedy Algorithm</h3><p>Estimates which waiting passengers can board based on available seats.</p></div>
+    </div>
+  </section>
+
+  <section class="about-panel about-team" aria-labelledby="about-team-title">
+    <span class="eyebrow">THE PEOPLE BEHIND SAKAYQ</span>
+    <h2 id="about-team-title">Project Team</h2>
+    <p class="about-section-intro">The Computer Engineering team behind SakayQ.</p>
+    <div class="about-team-grid">
+      <article class="about-person">
+        <div class="about-photo"><img src="{{ url_for('static', filename='luiz.jpg') }}" alt="Portrait of Luiz Anthony O. Cuasay" loading="lazy" onerror="this.style.display='none'" /><span class="about-photo-fallback" aria-hidden="true">LC</span></div>
+        <h3>Luiz Anthony O. Cuasay</h3><p>CpE – 3101</p>
+      </article>
+      <article class="about-person">
+        <div class="about-photo"><img src="{{ url_for('static', filename='biel.jpg') }}" alt="Portrait of Angela Biel Kristine M. Magsino" loading="lazy" onerror="this.style.display='none'" /><span class="about-photo-fallback" aria-hidden="true">AM</span></div>
+        <h3>Angela Biel Kristine M. Magsino</h3><p>CpE – 3101</p>
+      </article>
+      <article class="about-person">
+        <div class="about-photo"><img src="{{ url_for('static', filename='angel.jpg') }}" alt="Portrait of Angel Joy I. Mojado" loading="lazy" onerror="this.style.display='none'" /><span class="about-photo-fallback" aria-hidden="true">AJ</span></div>
+        <h3>Angel Joy I. Mojado</h3><p>CpE – 3101</p>
+      </article>
+    </div>
+    <div class="about-school"><div><span>SECTION</span><strong>CpE – 3101</strong></div><div><span>INSTITUTION</span><strong>Batangas State University – Alangilan Campus</strong></div></div>
+  </section>
+</div>
+{% endblock %}

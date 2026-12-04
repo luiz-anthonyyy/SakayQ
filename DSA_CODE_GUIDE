@@ -1,0 +1,93 @@
+# SakayQ: DSA Code Guide
+
+This guide describes the **Queue, Min Heap, and Greedy Algorithm implemented in `app.py`** in this project version. SakayQ uses SQLite as its persistent source of truth; `deque` and `heapq` are temporary in-memory structures created as needed. The two supported routes have independent queues and trip schedules.
+
+**Complexity notation:** `n` is the number of waiting passengers retrieved for a route; `t` is the number of eligible trips. Complexity bounds describe in-memory operations and exclude SQLite queries, disk I/O, and HTTP rendering.
+
+**Scope:** The 32 trips per route per day are configured demonstration schedules, not verified official Batman Starexpress Corp. timetables.
+
+## 1. Queue (FIFO Passenger Management)
+
+`fifo(conn, route)` retrieves passengers with `active` or `away` status for the chosen route, ordered by `queue_at` and then `id`. It creates a `collections.deque` and uses `append()` to insert each passenger at the rear. The ordering comes from the saved queue timestamps; the deque itself is reconstructed from the database.
+
+**Operations used in the source:**
+
+- **Enqueue — `append()`**: adds an eligible passenger at the rear of the in-memory queue. **O(1)** per append.
+- **Dequeue — `popleft()`**: removes the front entry during provisional seat estimation and while traversing a queue for deletion. **O(1)** per removal.
+- **Delete selected passenger — `remove_from_queue(line, passenger_id)`**: repeatedly calls `popleft()` and appends every other passenger to a new deque. It returns the remaining queue and removed entry while preserving order. **O(n)** time and **O(n)** additional space.
+- **Build the in-memory queue**: `n` retrieved rows require **O(n)** deque insertion time and **O(n)** space, **excluding SQLite retrieval and sorting**.
+
+**Queue status rules:**
+
+- **Active**: eligible to be selected for boarding, or to board on their own through `walk_on_trip()`.
+- **Away**: retains the original `queue_at` and position, but `call_batch()` skips Away passengers. The passenger taps **I'm back** to return to Active (staff can also confirm a return).
+- **Cancelled**: excluded from the next queue reconstruction. A passenger can cancel while Active, Away, or Called.
+- **Called**: temporarily assigned to a boarding batch and excluded from the waiting queue until they confirm boarding, cancel, or the batch is closed.
+- **Boarded**: recorded when the passenger confirms boarding (after a call, or without one), or when staff mark an assisted number; no longer waiting.
+- **Missed**: a called passenger who did not confirm boarding when staff close the batch. The original queue number becomes ineligible. **The passenger must register again for a new queue number and a new queue timestamp at the rear**. The old registration is not simply moved to the tail.
+- **Left Behind**: a passenger who was present but could not board is returned to Active with their **original `queue_at`**, preserving FIFO priority.
+
+## 2. Min Heap (Trip Event Ordering)
+
+`trip_heap(conn, route)` retrieves today's trips with eligible statuses (`scheduled`, `delayed`, `arrived`, `boarding`). Each trip is inserted with `heapq.heappush(heap, (departure, id, trip))`. The smallest departure time has highest priority; the trip ID breaks ties. The function repeatedly uses `heapq.heappop()` to return an ordered list of trips. **This code uses heap push/pop, not `heapify()`.**
+
+**Operations and complexity:**
+
+- **Insert trip — `heappush()`**: **O(log t)** time.
+- **Extract earliest trip — `heappop()`**: **O(log t)** time.
+- **Insert and extract all `t` eligible trips**: **O(t log t)** time, **O(t)** auxiliary space, excluding the SQLite query.
+
+Trip departure or status changes are stored in SQLite. On the next call, `trip_heap()` reconstructs the heap from the current eligible trip records. `ensure_daily_trips()` creates **32 trips per route per operating date**, scheduled from **5:00 AM to 8:30 PM**, at **30-minute intervals**, without duplicating already existing trip slots.
+
+## 3. Greedy Algorithm (Provisional Seat Estimation)
+
+`greedy_estimates(conn, route)` first constructs the FIFO queue and obtains trips in ascending departure order. For each eligible trip, it calculates `available_seats = max(0, capacity - occupied - reserved)`. It then uses `popleft()` to assign the earliest waiting entries to available seats, stopping when no waiting entries remain or all eligible trip seats have been considered.
+
+`available_seats` also subtracts seats held by called passengers who have not boarded yet (`reserved_seats()`), so an open batch is not double-counted. This is a **provisional estimate**, not a reservation or confirmation of boarding. The implementation's estimate loop draws from the deque containing both Active and Away passengers; **the actual batch call separately skips Away passengers**. Therefore, Away passengers may appear in provisional estimates, but they are not eligible for actual batch selection until staff confirms their return.
+
+**Complexity (in-memory, excluding SQLite):**
+
+- Construct a deque from `n` retrieved passengers: **O(n)**.
+- Build and extract a Min Heap of `t` eligible trips: **O(t log t)**.
+- Traverse the trips and assign at most `n` passengers: **O(n + t)**.
+- **Combined processing: O(n + t log t)** time, **O(n + t)** auxiliary space for the queue, heap, ordered trips and assignment map.
+
+`call_batch()` applies the operational boarding rule: it iterates over the FIFO waiting line, **selects only Active passengers**, and stops at the remaining bus capacity. It does not mark passengers Boarded merely because they were called.
+
+`refresh_estimates()` reruns `greedy_estimates()` after every change to the line (join, cancel, batch result, trip edit) and sends a notification to each passenger whose estimated trip changed. `missed_trip()` finds a bus already at the terminal that leaves before the passenger's estimate, so the alert can say “You can't make Trip 01. Your bus: Trip 02.”
+
+### Boarding without a call: `walk_on_trip()`
+
+A passenger can board before being called only if the rule below passes. It uses the same FIFO and greedy ideas as `call_batch()`.
+
+1. The passenger is **Active**.
+2. `ahead` = number of **Active** passengers in the line with an earlier `(queue_at, id)`.
+3. For each trip at the terminal (`arrived` or `boarding`) in departure order, `free = capacity - occupied - reserved`.
+4. If `ahead < free`, the passenger may board that trip. Otherwise subtract `free` from `ahead` and try the next trip.
+
+This keeps FIFO fairness: a passenger is allowed to board early only when a seat would be theirs anyway. Complexity is **O(n + t)** in memory for `n` waiting passengers and `t` terminal trips, excluding SQLite. When the passenger boards, the trip's `occupied` count goes up by one, and the trip is closed (`processed`) if it becomes full with no open batch.
+
+## 4. Boarding Confirmation and Closing a Batch
+
+Boarding is **confirmed by the passenger**, not by staff scanning each person.
+
+1. Staff call a batch with `call_batch()`. Selected passengers become **Called** and receive a notification.
+2. Each passenger boards and taps **I have boarded**. `settle_member()` records the outcome as **boarded**, increases the trip's `occupied` count, and updates the passenger to **Boarded**.
+3. A passenger who cancels while Called is marked **cancelled** in the batch and the batch's expected count drops by one.
+4. Staff can send a **last call** (`last_call()`), which notifies every called passenger who has not boarded.
+5. When staff press **Cancel unboarded & close batch** (`finalize_batch()`), every member still **Called** is settled as **Missed**. `maybe_close_batch()` then marks the batch **Verified** and the trip **Processed**.
+6. If a trip is full, staff can also mark a passenger **Left Behind**. That passenger returns to Active with the original queue priority.
+7. Staff can mark **Boarded** for passengers without a phone (assisted queue numbers) with `batch_member_action()`.
+
+`maybe_close_batch()` closes a batch automatically once nobody is left in the Called state. The batch page reads live counts from `batch_status()`.
+
+Because boarding is self-reported, a passenger could tap **I have boarded** without being on the bus. The conductor should still watch the door. **A batch call alone does not prove who boarded.**
+
+## 5. Alternative Approaches and Justification
+
+| Selected approach | Reasonable alternative | Why SakayQ uses the selected approach |
+|---|---|---|
+| `collections.deque` FIFO queue | Python list for queue front removals | `deque.popleft()` is O(1); removing the front of a Python list is O(n). Selected-entry deletion still requires traversal. |
+| Min Heap with `heapq` | Sort all eligible trips whenever needed | The heap supports O(log t) insertion and extraction of the next trip. In this implementation, rebuilding and fully extracting the heap remains O(t log t). |
+| Self-confirmed boarding | Staff verify each passenger | Passengers confirm on their own phones, so staff only handle the exceptions. The trade-off is that confirmation is self-reported. |
+| Greedy earliest-seat assignment | Round-robin allocation | Greedy follows earliest-trip and FIFO priorities, while round-robin could defer an earlier eligible passenger. Estimates remain provisional. |

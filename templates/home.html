@@ -1,0 +1,152 @@
+{% extends 'base.html' %}
+{% block content %}
+    <!-- 01. MAIN HOMEPAGE HERO -->
+    <section class="hero">
+        <div class="hero-content">
+            <span class="eyebrow light">
+                A CLEARER TURN. A SMOOTHER JOURNEY.
+            </span>
+            <h1>
+                Your ride,
+                <br>
+                <em>
+                    your queue.
+                </em>
+            </h1>
+            <p class="hero-description">
+                Know your place in line and your estimated bus.
+                <br>
+                Join at the terminal. Board by batch. Keep moving.
+            </p>
+            <div class="hero-actions">
+                <a class="btn cream" href="{{ url_for('join_queue') }}">
+                    Join the Queue ↗
+                </a>
+                <a class="hero-secondary-link" href="{{ url_for('my_queue') }}">
+                    Already registered? Check your queue →
+                </a>
+            </div>
+        </div>
+        <div class="hero-ticket">
+            <small>
+                SAKAYQ · YOUR NEXT JOURNEY
+            </small>
+            <strong>
+                BN - 002
+            </strong>
+            <div class="hero-ticket-divider" aria-hidden="true"></div>
+            <div class="hero-ticket-details">
+                <span><small>ROUTE</small>Batangas City → Nasugbu</span>
+                <span><small>STATUS</small>Active <b class="hero-ticket-dot" aria-hidden="true"></b></span>
+            </div>
+        </div>
+    </section>
+    <!-- 02. ROUTE OVERVIEW -->
+    <section class="grid three stats">
+        <article class="card">
+            <small>
+                Waiting · Batangas → Nasugbu
+            </small>
+            <h2>
+                {{ counts[0] }}
+            </h2>
+            <p>
+                Registered passengers
+            </p>
+        </article>
+        <article class="card">
+            <small>
+                Waiting · Nasugbu → Batangas
+            </small>
+            <h2>
+                {{ counts[1] }}
+            </h2>
+            <p>
+                Registered passengers
+            </p>
+        </article>
+        <article class="card">
+            <small>
+                Today's configured schedule
+            </small>
+            <h2>
+                32
+                <span class="subhead">
+                    trips / route
+                </span>
+            </h2>
+            <p>
+                5:00 AM–8:30 PM · every 30 minutes
+            </p>
+        </article>
+    </section>
+    <!-- 03. ORIGINAL FOUR-STEP HOW IT WORKS SECTION -->
+    <section class="section-heading">
+        <span class="eyebrow">
+            HOW IT WORKS
+        </span>
+        <h2>
+            How SakayQ Works
+        </h2>
+        <p>
+            Stay informed about your place in line, from registration until boarding.
+        </p>
+    </section>
+    <section class="grid four steps">
+        <article class="card">
+            <b>
+                01
+            </b>
+            <h3>
+                Join at the terminal
+            </h3>
+            <p>
+                Select your route and enter the current terminal join code. No passenger name needed.
+            </p>
+        </article>
+        <article class="card">
+            <b>
+                02
+            </b>
+            <h3>
+                Get Your Queue Number
+            </h3>
+            <p>
+                Receive your number immediately without waiting for individual staff approval.
+            </p>
+        </article>
+        <article class="card">
+            <b>
+                03
+            </b>
+            <h3>
+                Track Your Queue
+            </h3>
+            <p>
+                See passengers ahead, your provisional trip and the current bus.
+            </p>
+        </article>
+        <article class="card">
+            <b>
+                04
+            </b>
+            <h3>
+                Wait for Boarding
+            </h3>
+            <p>
+                Follow staff announcements and board in FIFO batch order.
+            </p>
+        </article>
+    </section>
+    <section class="cta">
+        <h2>
+            Already in the Queue?
+        </h2>
+        <p>
+            Check your current position and estimated bus assignment.
+        </p>
+        <a class="btn cream" href="{{ url_for('my_queue') }}">
+            Check My Queue →
+        </a>
+    </section>
+{% endblock %}

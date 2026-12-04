@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#0e573e">
+  <title>{% block title %}SakayQ | Your ride, your queue.{% endblock %}</title>
+  <link rel="icon" href="{{ url_for('static',filename='sakayq_logo.jpg') }}">
+  <link rel="stylesheet" href="{{ url_for('static',filename='style.css',v='self-boarding-20261204') }}">
+</head>
+<body>
+  <!-- 01. MINIMALIST SITE NAVIGATION -->
+  <header class="site-header"><div class="header-inner">
+    <a class="brand" href="{{ url_for('home') }}"><img src="{{ url_for('static',filename='sakayq_logo.jpg') }}" alt="SakayQ bus logo"><span>SakayQ<small>Your ride, your queue.</small></span></a>
+    <nav aria-label="Main navigation">
+      <a class="{{ 'current' if request.endpoint=='home' else '' }}" href="{{ url_for('home') }}">Home</a>
+      <a class="{{ 'current' if request.endpoint=='my_queue' else '' }}" href="{{ url_for('my_queue') }}">My Queue</a>
+      <a class="{{ 'current' if request.endpoint in ['staff','staff_login','accounts','account_action','review_batch'] else '' }}" href="{{ url_for('staff') if session.get('staff_id') else url_for('staff_login') }}">Staff Portal</a>
+      <a class="{{ 'current' if request.endpoint=='about' else '' }}" href="{{ url_for('about') }}">About</a>
+    </nav>
+  </div></header>
+  <!-- 02. OPENING INTRO: ONLY ON THE HOME PAGE -->
+  {% if request.endpoint == 'home' %}
+  <div id="intro" class="intro" aria-label="SakayQ opening introduction" style="position:fixed;inset:0;z-index:99999;display:grid;place-items:center;background:#f6f9f5;padding:24px;">
+    <div class="intro-content" style="text-align:center;width:min(440px,90vw);">
+      <img class="intro-art" src="{{ url_for('static',filename='sakayq_intro.png',v='intro-png-20261025') }}" alt="SakayQ green bus and wordmark" style="display:block;width:min(340px,80vw);height:auto;max-height:65vh;object-fit:contain;margin:0 auto;">
+      <p class="intro-tagline" style="color:#245a45;font-size:1rem;font-weight:600;margin:14px 0;">Your ride, your queue.</p>
+      <div class="intro-bar" aria-hidden="true"></div>
+    </div>
+  </div>
+  {% endif %}
+  <main class="container">
+    {% for category,message in get_flashed_messages(with_categories=true) %}<div class="notice {{ category }}" role="status">{{ message }}</div>{% endfor %}
+    {% block content %}{% endblock %}
+  </main>
+  <!-- Shared footer: appears on every page extending base.html. -->
+  <footer class="site-footer" aria-label="SakayQ footer">
+    <div class="footer-inner footer-grid">
+      <div class="footer-brand"><strong>SakayQ</strong><span>Your ride, your queue.</span></div>
+      <nav class="footer-nav" aria-label="Footer navigation">
+        <a href="{{ url_for('home') }}">Home</a>
+        <a href="{{ url_for('my_queue') }}">My Queue</a>
+        <a href="{{ url_for('staff') if session.get('staff_id') else url_for('staff_login') }}">Staff Portal</a>
+        <a href="{{ url_for('about') }}">About</a>
+      </nav>
+      <p class="footer-note">Trip schedules and boarding estimates are provided for reference and may be subject to change.</p>
+    </div>
+  </footer>
+  <script>
+    // The opening screen appears on every fresh visit to Home.
+    // It does not run on staff pages or when navigating within the site.
+    (function () {
+      const intro = document.getElementById('intro');
+      if (!intro) return;
+      window.setTimeout(function () {
+        intro.classList.add('leave');
+        window.setTimeout(function () { intro.remove(); }, 300);
+      }, 900);
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,33 @@
+{% extends 'base.html' %}
+{% block content %}
+    <section class="auth card roomy">
+        <span class="eyebrow">
+            STAFF ACCOUNTS
+        </span>
+        <h1>
+            {{ 'Create administrator' if first else 'Register as staff' }}
+        </h1>
+        <p>
+            {{ 'Enter the administrator security key to create the first account.' if first else 'Your account requires administrator approval.' }}
+        </p>
+        <form method="post">
+            <label>
+                Username
+                <input name="username" minlength="3" required>
+            </label>
+            <label>
+                Password
+                <input name="password" type="password" minlength="8" required>
+            </label>
+            {% if first %}
+            <label>
+                Admin Security Key
+                <input name="admin_security_key" type="password" autocomplete="off" required>
+            </label>
+            {% endif %}
+            <button class="btn">
+                Register →
+            </button>
+        </form>
+    </section>
+{% endblock %}

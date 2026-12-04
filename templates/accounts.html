@@ -1,0 +1,13 @@
+{% extends 'base.html' %}
+{% block content %}
+<section class="page-space admin-subpage">
+  <a class="admin-back-link" href="{{ url_for('staff') }}">← Back to Dashboard</a>
+  <div class="admin-page-heading"><span class="eyebrow">STAFF ACCESS MANAGEMENT</span><h1>Manage Staff</h1><p>Review staff accounts and approve registration requests before granting portal access.</p></div>
+  <article class="card roomy admin-table-panel">
+    <div class="admin-panel-heading"><div><h2>Staff accounts</h2><p>Accounts registered in the staff portal</p></div><span class="admin-count">{{ users|length }} account{{ '' if users|length == 1 else 's' }}</span></div>
+    <div class="table-scroll"><table class="admin-table"><thead><tr><th>Username</th><th>Role</th><th>Status</th><th>Actions</th></tr></thead><tbody>
+    {% for u in users %}<tr><td><strong>{{ u.username }}</strong></td><td>{{ 'Administrator' if u.role == 'admin' else 'Staff Member' }}</td><td><span class="admin-state admin-state-{{ u.status|lower }}">{{ u.status|title }}</span></td><td>{% if u.role!='admin' and u.status=='pending' %}<div class="flex"><form method="post" action="{{ url_for('account_action',uid=u.id,action='approve') }}"><button class="small-btn" type="submit">Approve</button></form><form method="post" action="{{ url_for('account_action',uid=u.id,action='reject') }}"><button class="small-btn admin-reject" type="submit">Reject</button></form></div>{% else %}<span class="admin-no-action">—</span>{% endif %}</td></tr>{% else %}<tr><td colspan="4">No staff accounts found.</td></tr>{% endfor %}
+    </tbody></table></div>
+  </article>
+</section>
+{% endblock %}

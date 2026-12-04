@@ -1,0 +1,462 @@
+
+{% extends 'base.html' %}
+{% block content %}
+
+<!-- 01. STAFF OVERVIEW -->
+<section class="page-space staff-admin-page">
+<div class="staff-shell">
+
+<aside class="staff-sidebar" aria-label="Staff task navigation">
+  <div class="staff-sidebar-brand staff-sidebar-heading">
+    <span>STAFF WORKSPACE</span>
+    <small>Terminal operations</small>
+  </div>
+
+  <div class="staff-sidebar-label">WORKSPACE</div>
+  <nav class="staff-side-nav">
+    <a class="{{ 'selected' if not selected_task else '' }}" href="{{ url_for('staff',route=route) }}"><span>Dashboard</span></a>
+    <a class="{{ 'selected' if selected_task=='terminal-access' else '' }}" href="{{ url_for('staff',task='terminal-access',route=route) }}"><span>Terminal Access</span></a>
+    <a class="{{ 'selected' if selected_task=='waiting-line' else '' }}" href="{{ url_for('staff',task='waiting-line',route=route) }}"><span>View Waiting Line</span></a>
+    <a class="{{ 'selected' if selected_task=='manage-buses' else '' }}" href="{{ url_for('staff',task='manage-buses',route=route) }}"><span>Manage Buses</span></a>
+    <a class="{{ 'selected' if selected_task=='board-passengers' else '' }}" href="{{ url_for('staff',task='board-passengers',route=route) }}"><span>Board Passengers</span></a>
+  </nav>
+
+  <div class="staff-sidebar-label">ACCOUNT</div>
+  <nav class="staff-side-nav">
+    {% if session.get('staff_role')=='admin' %}
+    <a href="{{ url_for('accounts') }}"><span>Manage Staff</span></a>
+    {% endif %}
+    <a href="{{ url_for('staff') }}#recent-updates"><span>Recent Updates</span></a>
+  </nav>
+  <div class="staff-sidebar-foot">Your ride, your queue.</div>
+</aside>
+
+<div class="staff-main-panel">
+  <div class="flex between top admin-welcome">
+    <div>
+      {% if not selected_task %}
+      <span class="eyebrow">TERMINAL WORKSPACE</span>
+      <h1>Welcome back, {{ session.get('staff_name') }}.</h1>
+      <p>Manage queues, trips, and boarding in one place.</p>
+      {% else %}
+      <span class="eyebrow">SAKAYQ STAFF PORTAL</span>
+      <h1>
+        {% if selected_task == 'terminal-access' %}Terminal Access
+        {% elif selected_task == 'waiting-line' %}View Waiting Line
+        {% elif selected_task == 'manage-buses' %}Manage Buses
+        {% elif selected_task == 'board-passengers' %}Board Passengers
+        {% else %}Staff Task{% endif %}
+      </h1>
+      <p>
+        {% if selected_task == 'terminal-access' %}Manage registration access and assist commuters.
+        {% elif selected_task == 'waiting-line' %}Review passenger positions and queue exceptions.
+        {% elif selected_task == 'manage-buses' %}Update departures, capacity, and trip status.
+        {% elif selected_task == 'board-passengers' %}Call and verify FIFO boarding batches.
+        {% endif %}
+      </p>
+      {% endif %}
+    </div>
+
+    <div class="flex">
+      <span class="status">{{ session.get('staff_role')|title }}</span>
+      {% if session.get('staff_role')=='admin' %}
+      <a class="small-btn" href="{{ url_for('accounts') }}">Manage Staff</a>
+      {% endif %}
+      <form method="post" action="{{ url_for('staff_logout') }}">
+        <button class="small-btn">Log out</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="route-tabs">
+    {% for r in routes %}
+    <a class="{{ 'active' if route==r else '' }}" href="{{ url_for('staff',task=selected_task,route=r) if selected_task else url_for('staff',route=r) }}">{{ r }}</a>
+    {% endfor %}
+  </div>
+
+  {% if not selected_task %}
+  <div class="grid three stats admin-stats">
+    <article class="card">
+      <small>Waiting in Queue</small>
+      <h2>{{ stats.waiting }}</h2>
+      <p>Passengers on this route</p>
+    </article>
+    <article class="card">
+      <small>Unresolved batches</small>
+      <h2>{{ stats.open_batches }}</h2>
+      <p>Boarding or needs review</p>
+    </article>
+    <article class="card">
+      <small>Verified boarded</small>
+      <h2>{{ stats.boarded }}</h2>
+      <p>Recorded today</p>
+    </article>
+  </div>
+
+  <section class="admin-actions-panel">
+    <div class="section-heading left">
+      <span class="eyebrow">QUICK ACTIONS</span>
+      <h2>Choose a task</h2>
+      <p>Select an action to manage terminal operations.</p>
+    </div>
+    <div class="grid four task-grid admin-task-grid">
+      <a class="card task" href="{{ url_for('staff',task='terminal-access',route=route) }}">
+        <span class="admin-task-number">01</span>
+        <h3>Terminal Access</h3>
+        <p>Join code and assisted registration</p>
+        <b>View →</b>
+      </a>
+      <a class="card task" href="{{ url_for('staff',task='waiting-line',route=route) }}">
+        <span class="admin-task-number">02</span>
+        <h3>View Waiting Line</h3>
+        <p>Manage queue exceptions</p>
+        <b>View →</b>
+      </a>
+      <a class="card task" href="{{ url_for('staff',task='manage-buses',route=route) }}">
+        <span class="admin-task-number">03</span>
+        <h3>Manage Buses</h3>
+        <p>Daily departures and bus status</p>
+        <b>View →</b>
+      </a>
+      <a class="card task" href="{{ url_for('staff',task='board-passengers',route=route) }}">
+        <span class="admin-task-number">04</span>
+        <h3>Board Passengers</h3>
+        <p>Call and verify FIFO batches</p>
+        <b>View →</b>
+      </a>
+    </div>
+  </section>
+  {% endif %}
+
+  {% if selected_task %}
+  <div class="task-page-nav">
+    <a class="small-btn" href="{{ url_for('staff',route=route) }}">← Back to Dashboard</a>
+    <span class="eyebrow">STAFF TASK</span>
+  </div>
+  {% endif %}
+
+  <!-- 02. TERMINAL ACCESS -->
+  {% if selected_task == 'terminal-access' %}
+  <div class="grid two section" id="check-in">
+
+    <article class="card roomy sq-join-card">
+      <div class="sq-join-header">
+        <span class="eyebrow">TERMINAL ACCESS</span>
+        <h2>Join code</h2>
+        <p class="sq-join-intro">Share this code with passengers registering at the terminal.</p>
+      </div>
+
+      <div class="code-display">{{ config.join_code }}</div>
+
+      <p class="sq-join-status">
+        <span class="sq-status-dot" aria-hidden="true"></span>
+        Registration is <strong>{{ 'open' if config.registration_open=='1' else 'closed' }}</strong>.
+        Display this code at the terminal.
+      </p>
+
+      <div class="flex actions sq-join-actions">
+        <details class="sq-customize">
+          <summary class="small-btn">Customize code</summary>
+          <div class="sq-customize-panel">
+            <form method="post" action="{{ url_for('update_code') }}">
+              <input type="hidden" name="action" value="custom">
+              <label for="sq-join-code">New join code</label>
+              <input id="sq-join-code" type="text" name="join_code"
+                     minlength="6" maxlength="6" pattern="[A-Za-z0-9]{6}"
+                     placeholder="e.g. SAKAY1" autocomplete="off" required>
+              <p class="small muted">Enter exactly 6 letters or numbers.</p>
+              <button class="small-btn" type="submit">Save code</button>
+            </form>
+          </div>
+        </details>
+
+        <form method="post" action="{{ url_for('update_code') }}">
+          <input type="hidden" name="action" value="rotate">
+          <button class="small-btn" type="submit">Generate code</button>
+        </form>
+
+        <form method="post" action="{{ url_for('update_code') }}">
+          <input type="hidden" name="action" value="{{ 'close' if config.registration_open=='1' else 'open' }}">
+          <button class="small-btn" type="submit">
+            {{ 'Close' if config.registration_open=='1' else 'Open' }} registration
+          </button>
+        </form>
+      </div>
+
+      <p class="small muted sq-join-note">
+        Join codes are not physical-presence verification. Avoid displaying them online.
+      </p>
+    </article>
+
+    <article class="card roomy">
+      <span class="eyebrow">ACCESSIBILITY</span>
+      <h2>Assist a passenger</h2>
+      <p>For commuters without phones, staff may create a queue number without a name.</p>
+      <form method="post" action="{{ url_for('assist') }}">
+        <input type="hidden" name="route" value="{{ route }}">
+        <button class="btn">Create assisted queue number →</button>
+      </form>
+    </article>
+
+  </div>
+  {% endif %}
+
+  <!-- 03. MANAGE BUSES -->
+  {% if selected_task == 'manage-buses' %}
+  <section class="section" id="manage-buses">
+    <div class="flex between">
+      <div>
+        <span class="eyebrow">BUS MANAGEMENT</span>
+        <h2>Today's departure list</h2>
+        <p>32 scheduled trips per route · 5:00 AM to 8:30 PM · 30-minute intervals</p>
+      </div>
+    </div>
+
+    <article class="card roomy">
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>Trip</th><th>Departure</th><th>Available seats</th><th>Status</th><th>Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for t in trips %}
+            <tr>
+              <td><b>{{ t.code }}</b></td>
+              <td>{{ t.departure }}</td>
+              <td>{{ t.capacity-t.occupied }}</td>
+              <td><span class="status">{{ t.status|title }}</span></td>
+              <td>
+                {% if t.status in ('scheduled','delayed','arrived') %}
+                <form class="flex" method="post" action="{{ url_for('change_trip',trip_id=t.id) }}">
+                  <input type="hidden" name="action" value="status">
+                  <select name="status" aria-label="Change trip status">
+                    {% if t.status in ('scheduled','delayed') %}
+                    <option value="arrived">Confirm arrival</option>
+                    {% endif %}
+                    {% if t.status=='arrived' %}
+                    <option value="boarding">Start boarding</option>
+                    {% endif %}
+                    {% if t.status in ('scheduled','arrived') %}
+                    <option value="delayed">Mark delayed</option>
+                    {% endif %}
+                    <option value="cancelled">Cancel trip</option>
+                  </select>
+                  <button class="small-btn">Apply</button>
+                </form>
+                {% else %}—{% endif %}
+
+                {% if t.status not in ('processed','cancelled') %}
+                <details>
+                  <summary>Edit departure / capacity</summary>
+                  <form method="post" action="{{ url_for('change_trip',trip_id=t.id) }}">
+                    <input type="hidden" name="action" value="edit">
+                    <label>Departure
+                      <input type="time" name="departure" value="{{ t.departure }}" required>
+                    </label>
+                    <label>Capacity
+                      <input type="number" name="capacity" min="1" value="{{ t.capacity }}" required>
+                    </label>
+                    <button class="small-btn" type="submit">Save changes</button>
+                  </form>
+                </details>
+                {% endif %}
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </article>
+  </section>
+  {% endif %}
+
+  <!-- 04. WAITING LINE -->
+  {% if selected_task == 'waiting-line' %}
+  <section class="section" id="waiting-line">
+    <span class="eyebrow">FIFO PASSENGER MANAGEMENT</span>
+    <h2>Waiting line</h2>
+    <article class="card roomy">
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>Order</th><th>Queue number</th><th>Status</th><th>Estimated trip</th><th>Exceptions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for p in passengers %}
+            <tr>
+              <td>{{ loop.index }}</td>
+              <td><b>BN-{{ '%03d'|format(p.id) }}</b></td>
+              <td><span class="status">{{ p.status|title }}</span></td>
+              <td>{{ estimates[p.id].code if p.id in estimates else '—' }}</td>
+              <td>
+                <div class="flex">
+                  {% if p.status=='away' %}
+                  <form method="post" action="{{ url_for('staff_passenger',pid=p.id,action='return') }}">
+                    <button class="small-btn">Confirm return</button>
+                  </form>
+                  {% endif %}
+                  <form method="post" action="{{ url_for('staff_passenger',pid=p.id,action='missed') }}">
+                    <button class="small-btn">Mark missed</button>
+                  </form>
+                  <form method="post" action="{{ url_for('staff_passenger',pid=p.id,action='cancel') }}">
+                    <button class="small-btn">Cancel</button>
+                  </form>
+                </div>
+              </td>
+            </tr>
+            {% else %}
+            <tr><td colspan="5">No passengers currently waiting for this route.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </article>
+  </section>
+  {% endif %}
+
+  <!-- 05. BOARD PASSENGERS -->
+  {% if selected_task == 'board-passengers' %}
+  <section class="section" id="boarding">
+    <span class="eyebrow">BOARD PASSENGERS</span>
+    <h2>Call a FIFO boarding batch</h2>
+
+    <div class="grid two">
+      <article class="card roomy">
+        <h3>Choose an arrived bus</h3>
+        <p>Only buses confirmed at the terminal can call a batch.</p>
+        <form method="post" action="{{ url_for('call_batch') }}">
+          <label>Eligible trip
+            <select name="trip_id" required>
+              {% for t in trips if t.status in ('arrived','boarding') %}
+              <option value="{{ t.id }}">{{ t.code }} · {{ t.departure }} · {{ t.capacity-t.occupied }} available seats</option>
+              {% endfor %}
+            </select>
+          </label>
+          <button class="btn">Call FIFO boarding batch →</button>
+        </form>
+      </article>
+
+      <article class="card roomy">
+        <h3>Boarding status</h3>
+        <p>Called passengers confirm boarding on their own phones and are recorded as boarded right away. Staff only watch who boarded, send a last call, and cancel those who did not board.</p>
+        <a class="text-link" href="{{ url_for('export_records') }}">Download boarding records ↓</a>
+      </article>
+    </div>
+
+    <article class="card roomy">
+      <h3>{{ icon('walk') }} Boarded without a call</h3>
+      {% if walk_ons %}<div class="table-scroll"><table><thead><tr><th>Queue number</th><th>Bus</th><th>Time</th></tr></thead><tbody>
+        {% for w in walk_ons %}<tr><td><b>BN-{{ '%03d'|format(w.id) }}</b></td><td>{{ w.code }}</td><td>{{ w.boarded_at[11:16] }}</td></tr>{% endfor %}
+      </tbody></table></div>{% else %}<p class="small muted">None yet today.</p>{% endif %}
+    </article>
+
+    <article class="card roomy">
+      <h3>Batch history</h3>
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>Batch</th><th>Trip</th><th>Expected</th><th>Boarded</th><th>Status</th><th>Details</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for b in batches %}
+            <tr>
+              <td>#{{ b.id }}</td>
+              <td>{{ b.code }}</td>
+              <td>{{ b.expected }}</td>
+              <td>{{ b.confirmed }} / {{ b.expected }}</td>
+              <td>{{ b.status|title }}{% if b.last_call_at %} · last call sent{% endif %}</td>
+              <td>
+                <a href="{{ url_for('review_batch',batch_id=b.id) }}">{{ 'See who boarded →' if b.status in ('boarding','needs_review') else 'View details →' }}</a>
+                {% if b.status in ('boarding','needs_review') %}
+                <form method="post" action="{{ url_for('last_call',batch_id=b.id) }}">
+                  <input type="hidden" name="back" value="board">
+                  <button class="small-btn" type="submit">{{ icon('megaphone',15) }} Last call</button>
+                </form>
+                <form method="post" action="{{ url_for('finalize_batch',batch_id=b.id) }}" onsubmit="return confirm('Cancel everyone who has not boarded and close this batch?');">
+                  <button class="small-btn" type="submit">Cancel unboarded &amp; close</button>
+                </form>
+                {% endif %}
+              </td>
+            </tr>
+            {% else %}
+            <tr><td colspan="6">No batches recorded yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </article>
+  </section>
+  {% endif %}
+
+  <!-- 06. RECENT UPDATES -->
+  {% if not selected_task %}
+  <section class="section admin-activity-panel activity-center" id="recent-updates" aria-label="Recent staff activity">
+    <div class="activity-center-top">
+      <div class="activity-center-title">
+        <div>
+          <span class="eyebrow">STAFF ACTIVITY</span>
+          <h2>Recent Updates</h2>
+          <p>Queue, trip, and staff account activity in one place.</p>
+        </div>
+      </div>
+      <span class="activity-center-counter" aria-live="polite">
+        {% if unread_count %}{{ unread_count }} unread{% else %}All caught up{% endif %}
+      </span>
+    </div>
+
+    <div class="activity-center-toolbar">
+      <span class="activity-center-toolbar-label">ACTIVITY FEED</span>
+      <div class="activity-actions">
+        <form method="post" action="{{ url_for('activity_action') }}">
+          <input type="hidden" name="action" value="mark_read">
+          <button class="small-btn activity-read-btn" type="submit" {% if not unread_count %}disabled{% endif %}>Mark all as read</button>
+        </form>
+
+        {% if session.get('staff_role') == 'admin' %}
+        <form method="post" action="{{ url_for('activity_action') }}" onsubmit="return confirm('Hide all updates from previous days? Audit records will be kept.')">
+          <input type="hidden" name="action" value="reset_day">
+          <button class="small-btn" type="submit">Reset for today</button>
+        </form>
+        <form method="post" action="{{ url_for('activity_action') }}" onsubmit="return confirm('Clear currently displayed updates for all staff? Audit records will be kept.')">
+          <input type="hidden" name="action" value="reset_all">
+          <button class="small-btn activity-clear-btn" type="submit">Clear updates</button>
+        </form>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="activity-center-feed">
+      {% for e in events %}
+      <article class="activity-center-item {% if e.id > last_seen_id %}activity-unread{% else %}activity-read{% endif %}">
+        <div class="activity-center-copy">
+          <div class="activity-center-message">{{ e.detail }}</div>
+          <time class="activity-center-time" datetime="{{ e.created }}">{{ e.created|string|replace('T', ' ')|truncate(19, True, '') }}</time>
+        </div>
+        {% if e.id > last_seen_id %}
+        <span class="activity-center-new">NEW</span>
+        {% else %}
+        <span class="activity-center-seen">Read</span>
+        {% endif %}
+      </article>
+      {% else %}
+      <div class="activity-center-empty">No updates to display. New terminal activity will appear here.</div>
+      {% endfor %}
+    </div>
+
+    <div class="activity-center-foot">
+      Resets only hide entries from this feed. Audit records are retained.
+    </div>
+  </section>
+  {% endif %}
+
+</div>
+</div>
+</section>
+
+{% endblock %}
