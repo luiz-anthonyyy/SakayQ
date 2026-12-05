@@ -10,3 +10,15 @@ __pycache__/
 !.env.example
 instance/
 .pytest_cache/
+
+# Local databases and sensitive files
+*.db
+*.sqlite
+*.sqlite3
+.env
+.env.*
+__pycache__/
+*.pyc
+venv/
+.venv/
+instance/
